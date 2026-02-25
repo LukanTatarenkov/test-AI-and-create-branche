@@ -1,54 +1,86 @@
 import asyncio
 import logging
-from aiogram import Bot, Dispatcher, F
-from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
-from aiogram.filters import CommandStart
+from aiogram import Bot, Dispatcher, types
+from aiogram.filters import CommandStart, Command
 
-# 🔑 ВСТАВ СВІЙ ТОКЕН
-TOKEN = "YOUR_BOT_TOKEN_HERE"
+# Вставте сюди токен вашого бота
+BOT_TOKEN = ("8303838414:AAH95IiY_gYvLQjsdyKeAV5ZMCVf85e6yqQ")
 
-# Логи
-logging.basicConfig(level=logging.INFO)
 
-# Створюємо бота і диспетчер
-bot = Bot(token=TOKEN)
+# Ініціалізація диспетчера (обробника подій)
 dp = Dispatcher()
 
-# Клавіатура
-keyboard = ReplyKeyboardMarkup(
-    keyboard=[
-        [KeyboardButton(text="👋 Привіт")],
-        [KeyboardButton(text="ℹ️ Інформація")]
-    ],
-    resize_keyboard=True
-)
 
-# Команда /start
+# Обробник команди /start
 @dp.message(CommandStart())
-async def start_handler(message: Message):
+async def cmd_start(message: types.Message):
     await message.answer(
-        "Вітаю! Я твій перший бот на aiogram 🚀",
-        reply_markup=keyboard
+        f"Привіт, {message.from_user.first_name}! 👋\n"
+        f"Я простий бот, написаний на aiogram 3. Напиши мені щось!"
     )
 
-# Обробка кнопки "Привіт"
-@dp.message(F.text == "👋 Привіт")
-async def hello_handler(message: Message):
-    await message.answer("Привіт! Радий тебе бачити 😊")
 
-# Обробка кнопки "Інформація"
-@dp.message(F.text == "ℹ️ Інформація")
-async def info_handler(message: Message):
-    await message.answer("Я створений на бібліотеці aiogram 3.x")
+# Обробник коман8303838414:AAH95IiY_gYvLQjsdyKeAV5ZMCVf85e6yqQди /help
+@dp.message(Command("help"))
+async def cmd_help(message: types.Message):
+    await message.answer("Я ехо-бот. Просто надішли мені текст, і я поверну його тобі.")
 
-# Обробка будь-якого тексту
+
+# Обробник усіх інших текстових повідомлень (Ехо)
 @dp.message()
-async def echo_handler(message: Message):
-    await message.answer(f"Ти написав: {message.text}")
+async def echo_message(message: types.Message):
+    # Відправляємо користувачу те, що він написав
+    await message.answer(message.text)
 
-# Запуск бота
+
 async def main():
+    # Ініціалізація бота
+    bot = Bot(token=BOT_TOKEN)
+
+    # Запуск постійного опитування сервера Telegram (polling)
+    print("Бот запущений і готовий до роботи!")
     await dp.start_polling(bot)
 
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Налаштування логування для відстеження помилок і подій
+    logging.basicConfig(level=logging.INFO)
+
+    # Запуск асинхронної функції
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        print("Бота зупинено.")
+        # файл bot.py
+        import telebot
+
+        # заміни на свій токен
+        TOKEN = ("8303838414:AAH95IiY_gYvLQjsdyKeAV5ZMCVf85e6yqQ")
+
+        bot = telebot.TeleBot(TOKEN)
+
+
+        @bot.message_handler(commands=['start', 'hello'])
+        def send_welcome(message):
+            bot.reply_to(message, "Привіт! Я простий бот.\nНапиши /help щоб побачити команди")
+
+
+        @bot.message_handler(commands=['help'])
+        def send_help(message):
+            help_text = (
+                "Команди:\n"
+                "/start – почати\n"
+                "/help – це повідомлення\n"
+                "Просто напиши будь-яке повідомлення – я повторю!"
+            )
+            bot.reply_to(message, help_text)
+
+
+        @bot.message_handler(func=lambda message: True)
+        def echo_all(message):
+            bot.reply_to(message, f"Ти написав: {message.text}")
+
+
+        # запускаємо бота
+        print("Бот запущений...")
+        bot.infinity_polling()
